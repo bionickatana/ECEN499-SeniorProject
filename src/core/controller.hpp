@@ -12,7 +12,7 @@ public:
     void poll();
 
 private:
-    static constexpr uint64_t kHubTargetId = 1;
+    static constexpr uint64_t kHelloIntervalUs = 5'000'000;
 
     uint64_t board_id_;
     UsbTransport &transport_;
@@ -21,9 +21,11 @@ private:
     protocol::Packet incoming_{};
     protocol::Packet outgoing_{};
     uint8_t frame_[protocol::kMaxEncodedFrameSize]{};
+    uint64_t next_hello_time_us_ = 0;
+    bool welcomed_ = false;
 
     void handle_packet(const protocol::Packet &packet);
     void send_ack(protocol::PayloadType acknowledged_type, protocol::AckStatus status, uint32_t detail);
-    void send_welcome();
+    void send_hello();
     void send_status();
 };

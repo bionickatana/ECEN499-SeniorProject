@@ -6,11 +6,17 @@
 namespace protocol {
 
 constexpr uint64_t kBroadcastTargetId = 0;
+constexpr uint64_t kHubTargetId = 1;
 constexpr size_t kHeaderSize = 14;
 constexpr size_t kCrcSize = 4;
 constexpr size_t kMaxPayloadSize = 1024;
 constexpr size_t kMaxPacketSize = kHeaderSize + kMaxPayloadSize + kCrcSize;
 constexpr size_t kMaxEncodedFrameSize = kMaxPacketSize + (kMaxPacketSize / 254) + 2;
+
+// Hello contains a board ID followed by a uint8 length and UTF-8 version bytes.
+constexpr size_t kHelloFixedPayloadSize = 9;
+constexpr size_t kWelcomePayloadSize = 0;
+constexpr size_t kMaxProgramVersionLength = UINT8_MAX;
 
 enum class PayloadType : uint16_t {
     Hello = 0x01,

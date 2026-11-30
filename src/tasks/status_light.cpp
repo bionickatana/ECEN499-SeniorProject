@@ -18,7 +18,7 @@ void StatusLight::run(StatusObject* status_object) {
         uint32_t color;
         switch(*status_object) {
         case(OK):
-            color = PICO_COLORED_STATUS_LED_COLOR_FROM_RGB(0x00, 0x44, 0x00);
+            color = PICO_COLORED_STATUS_LED_COLOR_FROM_RGB(0x00, 0x22, 0x00);
             break;
         case(ERROR):
             color = PICO_COLORED_STATUS_LED_COLOR_FROM_RGB(0x44, 0x00, 0x00);
