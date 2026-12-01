@@ -5,7 +5,7 @@
 #include "hardware/i2c.h"
 #include "status.hpp"
 
-#define LCD_TASK_TIMER 500 // Task interval in milliseconds
+#define LCD_TASK_TIMER 50 // Task interval in milliseconds
 #define LCD_COLS 16
 #define LCD_ROWS 2
 #define LCD_CHANNELS 4 // Two temperature channels packed per row
@@ -16,6 +16,7 @@ public:
     ~Lcd1602();
 
     void set_temperature(uint8_t channel, float temperature); // channel is 0-3, two per LCD row
+    void set_sensor_error_mask(uint8_t error_mask); // Bit 0-3 correspond to thermocouples 1-4
     void power_on(); // Switches the ground-side MOSFET on, enabling the screen
     void power_off(); // Switches the ground-side MOSFET off, disabling the screen
     void run(StatusObject* status_object);
@@ -26,6 +27,7 @@ private:
     uint pin_power;
     uint32_t last_run;
     float temperatures[LCD_CHANNELS];
+    uint8_t sensor_error_mask;
     bool dirty;
     bool powered;
 

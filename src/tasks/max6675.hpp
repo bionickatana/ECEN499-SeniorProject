@@ -15,6 +15,10 @@ public:
     void run(StatusObject* status_object);
     float get_temperature() const;
     float get_temperature_f() const;
+    uint16_t get_raw_data() const;
+    bool has_valid_reading() const;
+    bool thermocouple_is_open() const;
+    bool frame_is_corrupt() const;
 private:
     spi_inst_t *spi_port;
     uint cs_pin;
@@ -22,4 +26,8 @@ private:
     uint miso_pin;
     uint32_t last_run;
     float current_temperature;
+    uint16_t raw_data;
+    bool valid_reading;
+    bool thermocouple_open;
+    bool frame_corrupt;
 };

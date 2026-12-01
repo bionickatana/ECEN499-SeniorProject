@@ -2,6 +2,7 @@
 set(MY_WS2812_PIN 16) # Status light
 
 set(SPI_PORT spi0) # The SPI port for the thermocouples
+set(SPI_BAUDRATE_HZ 100000) # Conservative clock rate for the shared sensor bus
 set(SPI_SCK 2) # SPI clock pin
 set(SPI_MISO 0) # SPI Pico In, MAX6675 out
 set(SPI_TC01 1) # Chip Select TC1
@@ -55,6 +56,7 @@ target_link_libraries(INL_temperature_nodes
 target_compile_definitions(INL_temperature_nodes PRIVATE
     PICO_DEFAULT_WS2812_PIN=${MY_WS2812_PIN}
     TC_SPI_PORT=${SPI_PORT}
+    TC_SPI_BAUDRATE_HZ=${SPI_BAUDRATE_HZ}
     TC_SPI_SCK=${SPI_SCK}
     TC_SPI_MISO=${SPI_MISO}
     TC_SPI_CS01=${SPI_TC01}

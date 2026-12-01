@@ -17,6 +17,7 @@ Lcd1602::Lcd1602(i2c_inst_t *i2c, uint pin_sda, uint pin_scl, uint8_t addr, uint
     for (uint8_t channel = 0; channel < LCD_CHANNELS; channel++) {
         temperatures[channel] = 0.0f;
     }
+    sensor_error_mask = 0;
 
     i2c_init(i2c_port, 100 * 1000);
     gpio_set_function(pin_sda, GPIO_FUNC_I2C);
@@ -117,6 +118,15 @@ void Lcd1602::set_temperature(uint8_t channel, float temperature) {
     dirty = true;
 }
 
+void Lcd1602::set_sensor_error_mask(uint8_t error_mask) {
+    if (sensor_error_mask == error_mask) {
+        return;
+    }
+
+    sensor_error_mask = error_mask;
+    dirty = true;
+}
+
 void Lcd1602::run(StatusObject* status_object) {
     uint32_t current_time = to_ms_since_boot(get_absolute_time());
     if (!powered || current_time < last_run + LCD_TASK_TIMER) {
@@ -144,10 +154,21 @@ void Lcd1602::run(StatusObject* status_object) {
                 print_line(row, line);
             }
             break;
-        case SENSOR_ERROR:
-            print_line(0, "SENSOR ERROR");
-            print_line(1, "CHECK THERMOCOUP");
+        case SENSOR_ERROR: {
+            char faulty_sensors[LCD_COLS + 1] = "TC ERR:";
+            for (uint8_t channel = 0; channel < LCD_CHANNELS; channel++) {
+                if ((sensor_error_mask & (1u << channel)) == 0) {
+                    continue;
+                }
+
+                const size_t length = strlen(faulty_sensors);
+                snprintf(faulty_sensors + length, sizeof(faulty_sensors) - length,
+                         "%s%u", length == 7 ? " " : ",", channel + 1);
+            }
+            print_line(0, faulty_sensors);
+            print_line(1, "CHECK CONNECTION");
             break;
+        }
         case ERROR:
             print_line(0, "SYSTEM ERROR");
             print_line(1, "");
