@@ -9,14 +9,13 @@ set(SPI_TC02 6) # Chip Select TC2
 set(SPI_TC03 7) # Chip Select TC3
 set(SPI_TC04 8) # Chip Select TC4
 
-set(LCD_I2C_PORT i2c1) # The I2C port for the 20x4 LCD (GPIO 14/15 map to I2C1)
+set(LCD_I2C_PORT i2c1) # I2C port for the 16x2 LCD (GPIO 14/15 map to I2C1)
 set(LCD_SDA 14) # I2C data pin
 set(LCD_SCL 15) # I2C clock pin
 set(LCD_ADDR 0x27) # PCF8574 I2C backpack address
 set(LCD_POWER_PIN 26) # Gates the MOSFET switching the LCD's ground, turning the screen on/off
 
 
-set(PROGRAM_VERSION "0.1.0") # Reported during the USB protocol handshake
 # -----------------------------
 
 cmake_minimum_required(VERSION 3.13)
@@ -37,10 +36,6 @@ pico_sdk_init()
 
 add_executable(INL_temperature_nodes
     src/main.cpp
-    src/core/protocol.cpp
-    src/core/usb_transport.cpp
-    src/core/updater.cpp
-    src/core/controller.cpp
     src/tasks/status_light.cpp
     src/tasks/max6675.cpp
     src/tasks/lcd1602.cpp
@@ -55,8 +50,6 @@ target_link_libraries(INL_temperature_nodes
     pico_status_led
     hardware_spi
     hardware_i2c
-    hardware_flash
-    pico_flash
 )
 
 target_compile_definitions(INL_temperature_nodes PRIVATE
@@ -73,21 +66,11 @@ target_compile_definitions(INL_temperature_nodes PRIVATE
     LCD_SCL=${LCD_SCL}
     LCD_ADDR=${LCD_ADDR}
     LCD_POWER_PIN=${LCD_POWER_PIN}
-    PROGRAM_VERSION="${PROGRAM_VERSION}"
-
-)
-
-# The board's physical 4 MiB flash remains visible to the flash driver. This
-# linker override limits only the executable image to the lower 2 MiB, leaving
-# the upper half available for a staged update image.
-pico_add_linker_script_override_path(
-    INL_temperature_nodes
-    ${CMAKE_CURRENT_LIST_DIR}
 )
 
 # Generate ELF, BIN, HEX, and UF2 output files.
 pico_add_extra_outputs(INL_temperature_nodes)
 
-# Enable USB but not UART
+# USB stdio also provides the USB reset interface used by picotool flashing.
 pico_enable_stdio_usb(INL_temperature_nodes 1)
 pico_enable_stdio_uart(INL_temperature_nodes 0)

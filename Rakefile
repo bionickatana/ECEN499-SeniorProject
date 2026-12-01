@@ -15,9 +15,8 @@ DEPS_DIR = File.join(ROOT_DIR, "deps")
 SDK_DIR  = File.join(DEPS_DIR, "pico-sdk")
 BUILD_DIR = File.join(ROOT_DIR, "build")
 
-# Change this to "pico2" for an RP2350 / Raspberry Pi Pico 2.
-# Change this to "pico" for an RP2040 / Raspberry Pi Pico.
-BOARD = ENV.fetch("PICO_BOARD", "pico2")
+# Set PICO_BOARD in the environment to override this target.
+BOARD = ENV.fetch("PICO_BOARD", "waveshare_rp2350_zero")
 
 SDK_REPO = "https://github.com/raspberrypi/pico-sdk.git"
 
@@ -80,7 +79,7 @@ end
 # Default task
 # ------------------------------------------------------------
 
-desc "Set up dependencies and build the blink project"
+desc "Set up dependencies and build the temperature-display firmware"
 task default: [:setup, :build]
 
 # ------------------------------------------------------------
@@ -147,7 +146,6 @@ task flash: :build do
   uf2 = File.join(BUILD_DIR, "#{PROJECT_NAME}.uf2")
 
   run!("picotool", "load", uf2, "-f")
-  run!("picotool", "reboot")
 end
 
 desc "Print project configuration"

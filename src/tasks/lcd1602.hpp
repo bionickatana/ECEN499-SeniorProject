@@ -27,7 +27,9 @@ private:
     uint32_t last_run;
     float temperatures[LCD_CHANNELS];
     bool dirty;
+    bool powered;
 
+    void initialize();
     void write_nibble(uint8_t nibble, bool is_data);
     void write_byte(uint8_t data, bool is_data);
     void write_command(uint8_t cmd);

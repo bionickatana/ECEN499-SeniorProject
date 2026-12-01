@@ -13,14 +13,10 @@ Lcd1602::Lcd1602(i2c_inst_t *i2c, uint pin_sda, uint pin_scl, uint8_t addr, uint
     this->pin_power = pin_power;
     last_run = 0;
     dirty = true;
+    powered = false;
     for (uint8_t channel = 0; channel < LCD_CHANNELS; channel++) {
         temperatures[channel] = 0.0f;
     }
-
-    gpio_init(pin_power);
-    gpio_set_dir(pin_power, GPIO_OUT);
-    power_on();
-    sleep_ms(50); // Let the LCD's power rail stabilize before driving I2C
 
     i2c_init(i2c_port, 100 * 1000);
     gpio_set_function(pin_sda, GPIO_FUNC_I2C);
@@ -28,8 +24,17 @@ Lcd1602::Lcd1602(i2c_inst_t *i2c, uint pin_sda, uint pin_scl, uint8_t addr, uint
     gpio_pull_up(pin_sda);
     gpio_pull_up(pin_scl);
 
+    gpio_init(pin_power);
+    gpio_set_dir(pin_power, GPIO_OUT);
+    power_on();
+}
+
+Lcd1602::~Lcd1602() {
+    power_off();
+}
+
+void Lcd1602::initialize() {
     // Standard HD44780 4-bit mode init sequence, driven through the PCF8574 expander
-    sleep_ms(50);
     write_nibble(0x03 << 4, false);
     sleep_ms(5);
     write_nibble(0x03 << 4, false);
@@ -44,10 +49,6 @@ Lcd1602::Lcd1602(i2c_inst_t *i2c, uint pin_sda, uint pin_scl, uint8_t addr, uint
     write_command(0x06); // Entry mode: increment, no shift
     write_command(0x01); // Clear display
     sleep_ms(2);
-}
-
-Lcd1602::~Lcd1602() {
-    // Optional cleanup logic if needed
 }
 
 void Lcd1602::write_nibble(uint8_t nibble, bool is_data) {
@@ -85,15 +86,31 @@ void Lcd1602::print_line(uint8_t row, const char* text) {
 }
 
 void Lcd1602::power_on() {
+    if (powered) {
+        return;
+    }
+
     gpio_put(pin_power, true);
+    sleep_ms(50); // Let the LCD's power rail stabilize before driving I2C.
+    powered = true;
+    initialize();
+    dirty = true;
 }
 
 void Lcd1602::power_off() {
+    if (!powered) {
+        return;
+    }
+
     gpio_put(pin_power, false);
+    powered = false;
 }
 
 void Lcd1602::set_temperature(uint8_t channel, float temperature) {
     if (channel >= LCD_CHANNELS) {
+        return;
+    }
+    if (temperatures[channel] == temperature) {
         return;
     }
     temperatures[channel] = temperature;
@@ -102,21 +119,42 @@ void Lcd1602::set_temperature(uint8_t channel, float temperature) {
 
 void Lcd1602::run(StatusObject* status_object) {
     uint32_t current_time = to_ms_since_boot(get_absolute_time());
+    if (!powered || current_time < last_run + LCD_TASK_TIMER) {
+        return;
+    }
 
-    if (dirty && current_time > (last_run + LCD_TASK_TIMER)) {
-        last_run = current_time;
-        dirty = false;
-
-        // Two channels per row, each field "N:XXX" (rounded to the nearest degree)
-        for (uint8_t row = 0; row < LCD_ROWS; row++) {
-            uint8_t left_channel = row * 2;
-            uint8_t right_channel = row * 2 + 1;
-
-            char line[LCD_COLS + 1];
-            snprintf(line, sizeof(line), "%d:%4.0f %d:%4.0f",
-                left_channel + 1, temperatures[left_channel],
-                right_channel + 1, temperatures[right_channel]);
-            print_line(row, line);
-        }
+    last_run = current_time;
+    switch (*status_object) {
+        case OK:
+            if (!dirty) {
+                return;
+            }
+            dirty = false;
+            for (uint8_t row = 0; row < LCD_ROWS; row++) {
+                const uint8_t left_channel = row * 2;
+                const uint8_t right_channel = left_channel + 1;
+                const int left_temperature =
+                    static_cast<int>(temperatures[left_channel] + 0.5f);
+                const int right_temperature =
+                    static_cast<int>(temperatures[right_channel] + 0.5f);
+                char line[LCD_COLS + 1];
+                snprintf(line, sizeof(line), "%d:%4dF %d:%4dF",
+                         left_channel + 1, left_temperature,
+                         right_channel + 1, right_temperature);
+                print_line(row, line);
+            }
+            break;
+        case SENSOR_ERROR:
+            print_line(0, "SENSOR ERROR");
+            print_line(1, "CHECK THERMOCOUP");
+            break;
+        case ERROR:
+            print_line(0, "SYSTEM ERROR");
+            print_line(1, "");
+            break;
+        case WARNING:
+            print_line(0, "SYSTEM WARNING");
+            print_line(1, "");
+            break;
     }
 }

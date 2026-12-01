@@ -14,7 +14,7 @@ public:
 
     void run(StatusObject* status_object);
     float get_temperature() const;
-
+    float get_temperature_f() const;
 private:
     spi_inst_t *spi_port;
     uint cs_pin;

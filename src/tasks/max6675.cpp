@@ -70,3 +70,7 @@ void Max6675::run(StatusObject* status_object) {
 float Max6675::get_temperature() const {
     return current_temperature;
 }
+
+float Max6675::get_temperature_f() const {
+    return (current_temperature * (9.0 / 5.0)) + 32;
+}
